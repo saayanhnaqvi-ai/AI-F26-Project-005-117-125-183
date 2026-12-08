@@ -15,25 +15,35 @@ Finance analyst agent
 
 ## Agent Design
 
-**What it perceives (input):** [Where does it get information? A website, files, an API, the user?]
+**What it perceives (input):** A CSV statement file (date, description, amount) and typed questions from the user in a terminal menu. For the public repository we use made-up sample data only, never real statements.
 
-**How it decides:** [Rules, calculations, a model, a search? Be specific.]
+**How it decides:** 
+Categorising: keyword rules map each transaction description to a category (food, transport, bills, shopping, etc.). Transactions that match no rule are marked "unclear" and sent to a fallback step (an LLM through OpenRouter, or a simple scoring method) for a best guess.
 
-**What it does (output / action):** [What does it produce or change?]
+Spotting unusual spending: for each category we compute the mean and standard deviation with Pandas/NumPy and flag any transaction more than 2 standard deviations above the mean, or any category total well above its usual monthly level.
+
+Answering questions: the user's question is matched to a query (by category, month or merchant) and computed with Pandas, so numbers come from the data and are not invented.
+
+**What it does (output / action):** Writes a monthly summary report (Markdown file) with totals per category, a list of unusual transactions and warnings, and prints answers to the user's questions in the terminal.
 
 ### Diagram
 
-<!-- Replace this starter with your own flowchart (steps and decisions). One clear flowchart is enough. -->
-
-```mermaid
 flowchart TD
-    A["User starts the agent"] --> B["Perceive: fetch data from website / API / files"]
-    B --> C{"Decide: condition or rule?"}
-    C -- "Yes" --> D["Act: take action A"]
-    C -- "No" --> E["Act: take action B"]
-    D --> F["Show / save result"]
-    E --> F
-```
+    A[Start: user selects CSV statement] --> B[Load and clean data with Pandas]
+    B --> C{Category rule matches description?}
+    C -- Yes --> D[Assign category]
+    C -- No --> E[Fallback: LLM or scoring guesses category]
+    E --> D
+    D --> F[Compute totals per category and month]
+    F --> G{Amount far above category average?}
+    G -- Yes --> H[Flag transaction as unusual]
+    G -- No --> I[Mark as normal]
+    H --> J[Write monthly summary report]
+    I --> J
+    J --> K{User asks a question?}
+    K -- Yes --> L[Query data and print answer]
+    L --> K
+    K -- No --> M[End]
 
 ## Tools and Libraries
 
