@@ -11,9 +11,7 @@ Finance analyst agent
 
 ## Idea
 
-**One sentence:** [What does your agent do?]
-
-**Who uses it and why:** [Who has this problem, and what is painful about it today? Two or three sentences.]
+**One sentence:** Our agent reads exported bank or wallet statements (CSV), sorts every transaction into a spending category, flags unusual spending, and answers questions such as "how much did I spend on food?".
 
 ## Agent Design
 
