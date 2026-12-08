@@ -1,13 +1,13 @@
 # Project Title
-
-<!-- Copy this whole file into PROPOSAL.md in your repository. Replace every [square bracket]
-     with your own text, then delete all of these comments. -->
-
+Finance analyst agent
 ## Team
 
 | Name        | Roll Number        | GitHub                        |
 | ----------- | ------------------ | ----------------------------- |
-| [Full name] | [Full roll number] | [https://github.com/username] |
+| [Ammar Farooq] | [24014119-005] | [https://github.com/ammarsohi61-sys] |
+| [Aayan Haider] | [24014119-117] | [https://github.com/saayanhnaqvi-ai] |
+| [Haseeb Amjad] | [24014119-125] | [https://github.com/Master-O2] |
+| [Jahanzib Iqram] |[24014119-183] | [https://github.com/jahanzaibiqram454-spec] |
 
 ## Idea
 
