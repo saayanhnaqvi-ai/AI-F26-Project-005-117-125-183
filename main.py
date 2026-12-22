@@ -2,11 +2,12 @@
 import sys
 from pathlib import Path
 
-from agent import qa
+from agent import llm, qa
 from agent.analyzer import flag_unusual
-from agent.categorizer import categorize
+from agent.categorizer import apply_fallback, categorize
 from agent.loader import StatementError, load_statement
 from agent.report import write_report
+from agent.schema import COL_CATEGORY, COL_DESC, UNCLEAR
 
 DEFAULT_STATEMENT = "data/sample_statement.csv"
 
@@ -17,14 +18,52 @@ What would you like to see?
   3. Top merchants
   4. Unusual transactions
   5. Ask a question
-  6. Quit"""
+  6. Use AI to categorise the unclear rows (optional)
+  7. Quit"""
 
 
-def run_menu(df):
+def use_ai_fallback(df, info, source_name):
+    """Ask the AI to guess categories for unclear rows. Returns the (possibly updated) table."""
+    unclear = df.loc[df[COL_CATEGORY] == UNCLEAR, COL_DESC].unique().tolist()
+    if not unclear:
+        print("Nothing to do: every transaction already has a category.")
+        return df
+    try:
+        llm.get_settings()
+    except llm.LLMError as err:
+        print(f"AI fallback is {err}")
+        return df
+
+    print(f"This sends {len(unclear)} merchant names (no amounts, no dates) to OpenRouter.")
+    try:
+        answer = input("Continue? (y/n): ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return df
+    if answer != "y":
+        print("Cancelled.")
+        return df
+
+    try:
+        mapping = llm.suggest_categories(unclear)
+    except llm.LLMError as err:
+        print(f"AI fallback skipped: {err}")
+        return df
+
+    new_df, changed = apply_fallback(df, mapping)
+    new_df = flag_unusual(new_df)  # categories changed, so the baselines changed too
+    write_report(new_df, info, source_name)
+    for description, category in mapping.items():
+        print(f"  {description:<28} -> {category}")
+    print(f"{changed} rows recategorised. These are AI guesses. Report updated.")
+    return new_df
+
+
+def run_menu(df, info, source_name):
     while True:
         print(MENU)
         try:
-            choice = input("Choose 1-6: ").strip()
+            choice = input("Choose 1-7: ").strip()
         except (EOFError, KeyboardInterrupt):
             print()
             return
@@ -46,9 +85,11 @@ def run_menu(df):
             print()
             print(qa.answer_question(df, question))
         elif choice == "6":
+            df = use_ai_fallback(df, info, source_name)
+        elif choice == "7":
             return
         else:
-            print("Please enter a number from 1 to 6.")
+            print("Please enter a number from 1 to 7.")
 
 
 def main():
@@ -59,15 +100,16 @@ def main():
         print(f"Error: {err}")
         return 1
 
+    source_name = Path(path).name
     df = flag_unusual(categorize(df))
-    report_path = write_report(df, info, Path(path).name)
+    report_path = write_report(df, info, source_name)
 
     print(f"Read {info['rows_read']} rows, kept {info['rows_kept']} spending rows.")
     print(f"Categories with no rule match: {int((df['category'] == 'unclear').sum())} rows.")
     print(f"Unusual transactions flagged: {int(df['is_unusual'].sum())}.")
     print(f"Report written to {report_path}")
 
-    run_menu(df)
+    run_menu(df, info, source_name)
     return 0
 
 

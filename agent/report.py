@@ -8,7 +8,7 @@ from agent.analyzer import (
     category_baselines,
     monthly_totals,
 )
-from agent.schema import COL_AMOUNT, COL_CATEGORY, COL_DATE, COL_DESC, COL_UNUSUAL, UNCLEAR
+from agent.schema import COL_AMOUNT, COL_CATEGORY, COL_DATE, COL_DESC, COL_SOURCE, COL_UNUSUAL, UNCLEAR
 
 
 def _money(value):
@@ -47,7 +47,7 @@ def build_report(df, info, source_name):
         ["Rows dropped (unreadable)", info["bad_rows_dropped"]],
         ["Rows dropped (credits or zero amount)", info["credits_dropped"]],
         ["Spending rows analysed", info["rows_kept"]],
-        ["Rows no category rule matched", len(unclear)],
+        ["Rows no category rule matched", len(df[df[COL_SOURCE] != "rule"])],
     ]))
     out.append("")
 
@@ -99,6 +99,19 @@ def build_report(df, info, source_name):
             [desc, int(row["count"]), _money(row["sum"])] for desc, row in grouped.iterrows()
         ]))
     out.append("")
+
+    guessed = df[df[COL_SOURCE] == "fallback"]
+    if not guessed.empty:
+        out += ["## Categories guessed by the AI fallback", ""]
+        out.append("These are model guesses, not rule matches. Check them before relying on them.")
+        out.append("")
+        grouped = guessed.groupby([COL_DESC, COL_CATEGORY])[COL_AMOUNT].agg(["count", "sum"])
+        grouped = grouped.sort_values("sum", ascending=False)
+        out.append(_table(["Description", "Guessed category", "Transactions", "Total"], [
+            [desc, cat, int(row["count"]), _money(row["sum"])]
+            for (desc, cat), row in grouped.iterrows()
+        ]))
+        out.append("")
 
     skipped = ", ".join(sorted(SKIP_CATEGORIES))
     out += ["## How unusual spending is decided", ""]

@@ -51,3 +51,13 @@ def categorize(df):
     out[COL_CATEGORY] = out[COL_DESC].map(categorize_description)
     out[COL_SOURCE] = out[COL_CATEGORY].map(lambda c: "none" if c == UNCLEAR else "rule")
     return out
+
+
+def apply_fallback(df, mapping):
+    """Apply suggested categories to rows still 'unclear'. Returns (new_df, rows_changed)."""
+    out = df.copy()
+    suggested = out[COL_DESC].map(mapping)
+    use = (out[COL_CATEGORY] == UNCLEAR) & suggested.notna() & (suggested != UNCLEAR)
+    out.loc[use, COL_CATEGORY] = suggested[use]
+    out.loc[use, COL_SOURCE] = "fallback"
+    return out, int(use.sum())

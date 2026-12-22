@@ -2,6 +2,7 @@
 
 amount sign convention: positive = money spent, negative = money received.
 """
+
 COL_DATE = "date"
 COL_DESC = "description"
 COL_AMOUNT = "amount"
