@@ -29,12 +29,12 @@ def use_ai_fallback(df, info, source_name):
         print("Nothing to do: every transaction already has a category.")
         return df
     try:
-        llm.get_settings()
+        settings = llm.get_settings()
     except llm.LLMError as err:
         print(f"AI fallback is {err}")
         return df
 
-    print(f"This sends {len(unclear)} merchant names (no amounts, no dates) to OpenRouter.")
+    print(f"This sends {len(unclear)} merchant names (no amounts, no dates) to {llm.destination_text(settings)}.")
     try:
         answer = input("Continue? (y/n): ").strip().lower()
     except (EOFError, KeyboardInterrupt):
