@@ -5,9 +5,11 @@ Only merchant descriptions are sent. Amounts and dates never leave the program.
 """
 import json
 import os
+from pyexpat.errors import messages
 import re
 import time
 from pathlib import Path
+from unittest import result
 
 import requests
 from dotenv import load_dotenv
@@ -113,12 +115,16 @@ def _ask_openrouter(settings, messages):
 def _ask_ollama(settings, messages):
     """Send the messages to the local Ollama server and return the reply text."""
     payload = {
-        "model": settings["model"],
-        "messages": messages,
-        "stream": False,
-        "format": "json",
-        "options": {"temperature": 0},
+    "model": settings["model"],
+    "messages": messages,
+    "stream": False,
+    "format": "json",
+    "think": False,
+    "options": {
+        "temperature": 0,
+        "num_predict": 256
     }
+}
     try:
         response = requests.post(
             settings["url"] + "/api/chat", json=payload, timeout=OLLAMA_TIMEOUT_SECONDS
